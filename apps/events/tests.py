@@ -252,3 +252,64 @@ def test_registration_endpoint_errors(event):
     client.force_authenticate(user)
     assert client.post("/api/events/999999/register/").status_code == 404
     assert client.post(f"/api/events/{event.pk}/register/").status_code == 400
+
+
+@pytest.mark.django_db
+def test_event_list_aggregates_and_query_count(event, django_assert_num_queries):
+    now = timezone.now()
+    event.status = EventStatus.PUBLISHED
+    event.max_attendees = 2
+    event.save()
+    user_model = get_user_model()
+    users = [
+        user_model.objects.create_user(username=f"list_user_{i}") for i in range(3)
+    ]
+    for user in users[:2]:
+        Registration.objects.create(
+            event=event, user=user, status=RegistrationStatus.CONFIRMED
+        )
+    Registration.objects.create(
+        event=event, user=users[2], status=RegistrationStatus.PENDING
+    )
+    for user, rating in zip(users, [1, 5, 5], strict=True):
+        Review.objects.create(event=event, user=user, rating=rating, text="Отзыв")
+    empty = Event.objects.create(
+        title="Без ограничений",
+        description="",
+        start_time=now,
+        end_time=now + timedelta(hours=1),
+        location="",
+        organizer=event.organizer,
+        status=EventStatus.PUBLISHED,
+    )
+    Event.objects.create(
+        title="Черновик",
+        description="",
+        start_time=now,
+        end_time=now + timedelta(hours=1),
+        location="",
+        organizer=event.organizer,
+    )
+    Event.objects.create(
+        title="Прошедшее",
+        description="",
+        start_time=now - timedelta(hours=2),
+        end_time=now - timedelta(hours=1),
+        location="",
+        organizer=event.organizer,
+        status=EventStatus.PUBLISHED,
+    )
+
+    with django_assert_num_queries(2):
+        response = APIClient().get("/api/events/")
+        rows = response.json()
+
+    assert response.status_code == 200
+    by_id = {row["id"]: row for row in rows}
+    assert set(by_id) == {event.pk, empty.pk}
+    assert by_id[event.pk]["current_attendees"] == 2
+    assert by_id[event.pk]["average_rating"] == pytest.approx(11 / 3)
+    assert by_id[event.pk]["is_full"] is True
+    assert by_id[empty.pk]["current_attendees"] == 0
+    assert by_id[empty.pk]["average_rating"] == 0
+    assert by_id[empty.pk]["is_full"] is False

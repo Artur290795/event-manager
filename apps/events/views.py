@@ -1,26 +1,22 @@
-from rest_framework import serializers, status
+from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from .models import Event, Registration, RegistrationStatus
+from .models import Event
+from .selectors import get_active_events
+from .serializers import EventListSerializer, RegistrationResponseSerializer
 from .services import EventService, RegistrationError
 
 
-class RegistrationResponseSerializer(serializers.ModelSerializer):
-    payment_status = serializers.SerializerMethodField()
+class EventListView(APIView):
+    permission_classes = (AllowAny,)
 
-    class Meta:
-        model = Registration
-        fields = ("id", "status", "bonus_used", "bonus_amount", "payment_status")
-
-    def get_payment_status(self, registration: Registration) -> str:
-        if registration.status == RegistrationStatus.PENDING:
-            return "awaiting_payment"
-        return "paid_with_bonus" if registration.bonus_used else "free"
+    def get(self, request) -> Response:
+        return Response(EventListSerializer(get_active_events(), many=True).data)
 
 
 class EventRegistrationView(APIView):
