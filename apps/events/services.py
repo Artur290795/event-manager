@@ -1,0 +1,77 @@
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.utils import timezone
+
+from apps.users.models import User
+
+from .models import Event, EventStatus, Registration, RegistrationStatus
+
+
+class RegistrationError(Exception):
+    """Регистрация невозможна из-за состояния мероприятия или участника."""
+
+
+def _validate_registration(event: Event, user: User) -> None:
+    if event.status != EventStatus.PUBLISHED or event.end_time <= timezone.now():
+        raise RegistrationError("Мероприятие недоступно для регистрации.")
+    if event.organizer_id == user.pk:
+        raise RegistrationError("Организатор не может зарегистрироваться.")
+    registrations = Registration.objects.filter(event=event)
+    if (
+        registrations.filter(user_id=user.pk)
+        .exclude(status=RegistrationStatus.CANCELED)
+        .exists()
+    ):
+        raise RegistrationError("Пользователь уже зарегистрирован.")
+    if (
+        event.max_attendees is not None
+        and registrations.filter(status=RegistrationStatus.CONFIRMED).count()
+        >= event.max_attendees
+    ):
+        raise RegistrationError("Свободных мест нет.")
+
+
+def _register_free_event(event: Event, user: User) -> Registration:
+    already_awarded = Registration.objects.filter(
+        event=event, user_id=user.pk, organizer_bonus_awarded=True
+    ).exists()
+    if not already_awarded:
+        organizer = (
+            get_user_model().objects.select_for_update().get(pk=event.organizer_id)
+        )
+        organizer.bonus_balance += Decimal("5.00")
+        organizer.save(update_fields=["bonus_balance"])
+    return Registration.objects.create(
+        user_id=user.pk,
+        event=event,
+        status=RegistrationStatus.CONFIRMED,
+        organizer_bonus_awarded=not already_awarded,
+    )
+
+
+def _register_paid_event(event: Event, user: User) -> Registration:
+    participant = get_user_model().objects.select_for_update().get(pk=user.pk)
+    if participant.bonus_balance >= event.price:
+        participant.bonus_balance -= event.price
+        participant.save(update_fields=["bonus_balance"])
+        return Registration.objects.create(
+            user_id=user.pk,
+            event=event,
+            status=RegistrationStatus.CONFIRMED,
+            bonus_used=True,
+            bonus_amount=event.price,
+        )
+    return Registration.objects.create(user_id=user.pk, event=event)
+
+
+class EventService:
+    @staticmethod
+    @transaction.atomic
+    def register_user_for_event(user: User, event_id: int) -> Registration:
+        event = Event.objects.select_for_update().get(pk=event_id)
+        _validate_registration(event, user)
+        if event.price == 0:
+            return _register_free_event(event, user)
+        return _register_paid_event(event, user)

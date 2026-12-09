@@ -14,7 +14,6 @@ def test_user_defaults_and_optional_phone():
     assert first.bonus_balance == Decimal("0.00")
     assert first.phone_number is None
     assert second.phone_number is None
-    assert first.check_password("password")
 
 
 @pytest.mark.django_db

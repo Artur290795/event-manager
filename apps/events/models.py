@@ -76,6 +76,7 @@ class Registration(models.Model):
         default=RegistrationStatus.PENDING,
     )
     bonus_used = models.BooleanField(default=False)
+    organizer_bonus_awarded = models.BooleanField(default=False)
     bonus_amount = models.DecimalField(
         max_digits=12, decimal_places=2, default=Decimal("0.00")
     )
