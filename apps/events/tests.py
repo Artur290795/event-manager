@@ -313,3 +313,65 @@ def test_event_list_aggregates_and_query_count(event, django_assert_num_queries)
     assert by_id[empty.pk]["current_attendees"] == 0
     assert by_id[empty.pk]["average_rating"] == 0
     assert by_id[empty.pk]["is_full"] is False
+
+
+@pytest.mark.django_db
+def test_create_event_requires_authentication():
+    response = APIClient().post("/api/events/", {}, format="json")
+    assert response.status_code == 401
+    assert not Event.objects.exists()
+
+
+@pytest.mark.django_db
+def test_create_event_uses_authenticated_organizer():
+    user_model = get_user_model()
+    user = user_model.objects.create_user(username="creator")
+    other = user_model.objects.create_user(username="other")
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(user)}")
+    now = timezone.now()
+    response = client.post(
+        "/api/events/",
+        {
+            "title": "Встреча",
+            "description": "Описание",
+            "location": "Москва",
+            "start_time": now.isoformat(),
+            "end_time": (now + timedelta(hours=1)).isoformat(),
+            "organizer": other.pk,
+        },
+        format="json",
+    )
+    assert response.status_code == 201
+    event = Event.objects.get(pk=response.data["id"])
+    assert event.organizer_id == user.pk
+    assert event.status == EventStatus.DRAFT
+    assert event.price == Decimal("0.00")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "invalid,field",
+    [
+        ({"price": "-1.00"}, "price"),
+        ({"max_attendees": 0}, "max_attendees"),
+        ({"status": "invalid"}, "status"),
+        ({"end_time": "2026-01-01T10:00:00Z"}, "end_time"),
+    ],
+)
+def test_create_event_rejects_invalid_input(invalid, field):
+    user = get_user_model().objects.create_user(username="creator")
+    client = APIClient()
+    client.force_authenticate(user)
+    data = {
+        "title": "Event",
+        "description": "Description",
+        "location": "Address",
+        "start_time": "2026-01-01T10:00:00Z",
+        "end_time": "2026-01-01T11:00:00Z",
+    }
+    data.update(invalid)
+    response = client.post("/api/events/", data, format="json")
+    assert response.status_code == 400
+    assert field in response.data
+    assert not Event.objects.exists()

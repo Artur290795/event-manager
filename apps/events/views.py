@@ -8,15 +8,28 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .models import Event
 from .selectors import get_active_events
-from .serializers import EventListSerializer, RegistrationResponseSerializer
+from .serializers import (
+    EventCreateSerializer,
+    EventListSerializer,
+    RegistrationResponseSerializer,
+)
 from .services import EventService, RegistrationError
 
 
 class EventListView(APIView):
-    permission_classes = (AllowAny,)
+    authentication_classes = (JWTAuthentication, SessionAuthentication)
+
+    def get_permissions(self):
+        return [IsAuthenticated()] if self.request.method == "POST" else [AllowAny()]
 
     def get(self, request) -> Response:
         return Response(EventListSerializer(get_active_events(), many=True).data)
+
+    def post(self, request) -> Response:
+        serializer = EventCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(organizer=request.user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
 class EventRegistrationView(APIView):
