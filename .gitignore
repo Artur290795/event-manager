@@ -237,3 +237,7 @@ __marimo__/
 # OS
 .DS_Store
 Thumbs.db
+
+# Локальные инструкции и план
+/AGENTS.md
+/TODO.md
