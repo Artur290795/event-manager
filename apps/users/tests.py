@@ -24,3 +24,9 @@ def test_phone_number_is_unique():
 
     with pytest.raises(IntegrityError), transaction.atomic():
         user_model.objects.create_user(username="second", phone_number="+79991234567")
+
+
+@pytest.mark.django_db
+def test_bonus_balance_cannot_be_negative():
+    with pytest.raises(IntegrityError), transaction.atomic():
+        get_user_model().objects.create_user(username="negative", bonus_balance=-1)

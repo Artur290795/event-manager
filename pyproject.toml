@@ -46,6 +46,6 @@ dev = [
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
-python_files = ["test_*.py", "*_test.py"]
+python_files = ["tests.py", "test_*.py", "*_test.py"]
 testpaths = ["apps", "tests"]
 addopts = "-ra --strict-markers --strict-config"
