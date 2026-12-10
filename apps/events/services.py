@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 from decimal import Decimal
 
@@ -8,6 +9,8 @@ from django.utils import timezone
 from apps.users.models import User
 
 from .models import Event, EventStatus, Registration, RegistrationStatus
+
+logger = logging.getLogger(__name__)
 
 
 class RegistrationError(Exception):
@@ -78,8 +81,18 @@ class EventService:
         event = Event.objects.select_for_update().get(pk=event_id)
         _validate_registration(event, user)
         if event.price == 0:
-            return _register_free_event(event, user)
-        return _register_paid_event(event, user)
+            registration = _register_free_event(event, user)
+        else:
+            registration = _register_paid_event(event, user)
+        transaction.on_commit(
+            lambda: logger.info(
+                "Регистрация создана: id=%s event_id=%s status=%s",
+                registration.pk,
+                event.pk,
+                registration.status,
+            )
+        )
+        return registration
 
     @staticmethod
     @transaction.atomic
@@ -101,4 +114,9 @@ class EventService:
             participant.save(update_fields=["bonus_balance"])
         registration.status = RegistrationStatus.CANCELED
         registration.save(update_fields=["status"])
+        transaction.on_commit(
+            lambda: logger.info(
+                "Регистрация отменена: id=%s event_id=%s", registration.pk, event.pk
+            )
+        )
         return registration

@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from celery import shared_task
@@ -7,6 +8,8 @@ from django.utils import timezone
 from apps.events.models import Event, EventStatus, Registration, RegistrationStatus
 
 from .models import ReminderLog
+
+logger = logging.getLogger(__name__)
 
 
 def _send_event_reminders(event_id: int) -> None:
@@ -33,6 +36,7 @@ def _send_event_reminders(event_id: int) -> None:
 
 @shared_task
 def send_event_reminders() -> None:
+    logger.info("Проверка напоминаний начата")
     now = timezone.now()
     event_ids = (
         Event.objects.filter(
@@ -43,5 +47,12 @@ def send_event_reminders() -> None:
         .values_list("pk", flat=True)
         .order_by("pk")
     )
-    for event_id in event_ids.iterator():
-        _send_event_reminders(event_id)
+    count = 0
+    try:
+        for event_id in event_ids.iterator():
+            _send_event_reminders(event_id)
+            count += 1
+    except Exception:
+        logger.exception("Ошибка проверки напоминаний")
+        raise
+    logger.info("Проверка напоминаний завершена: мероприятий=%s", count)
