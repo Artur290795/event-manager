@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -11,6 +12,10 @@ from .models import Event, EventStatus, Registration, RegistrationStatus
 
 class RegistrationError(Exception):
     """Регистрация невозможна из-за состояния мероприятия или участника."""
+
+
+class CancellationError(Exception):
+    """Отмена регистрации невозможна."""
 
 
 def _validate_registration(event: Event, user: User) -> None:
@@ -75,3 +80,25 @@ class EventService:
         if event.price == 0:
             return _register_free_event(event, user)
         return _register_paid_event(event, user)
+
+    @staticmethod
+    @transaction.atomic
+    def cancel_registration(user: User, registration_id: int) -> Registration:
+        event_id = Registration.objects.values_list("event_id", flat=True).get(
+            pk=registration_id, user_id=user.pk
+        )
+        event = Event.objects.select_for_update().get(pk=event_id)
+        registration = Registration.objects.select_for_update().get(
+            pk=registration_id, user_id=user.pk, event_id=event.pk
+        )
+        if registration.status == RegistrationStatus.CANCELED:
+            raise CancellationError("Регистрация уже отменена.")
+        if event.start_time - timezone.now() < timedelta(days=2):
+            raise CancellationError("Отмена доступна не позднее чем за 48 часов.")
+        if registration.bonus_used:
+            participant = get_user_model().objects.select_for_update().get(pk=user.pk)
+            participant.bonus_balance += registration.bonus_amount
+            participant.save(update_fields=["bonus_balance"])
+        registration.status = RegistrationStatus.CANCELED
+        registration.save(update_fields=["status"])
+        return registration
