@@ -79,3 +79,47 @@ def test_profile_accepts_jwt_and_empty_history():
     assert response.status_code == 200
     assert response.data["id"] == user.pk
     assert response.data["registrations"] == []
+
+
+@pytest.mark.django_db
+def test_obtain_and_refresh_jwt_for_profile():
+    user = get_user_model().objects.create_user(
+        username="login-user", password="test-password"
+    )
+    client = APIClient()
+    response = client.post(
+        "/api/token/",
+        {"username": "login-user", "password": "test-password"},
+        format="json",
+    )
+    assert response.status_code == 200
+    refresh = response.data["refresh"]
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+    assert client.get("/api/profile/me/").data["id"] == user.pk
+    client.credentials()
+    response = client.post("/api/token/refresh/", {"refresh": refresh}, format="json")
+    assert response.status_code == 200
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+    assert client.get("/api/profile/me/").data["id"] == user.pk
+
+
+@pytest.mark.django_db
+def test_token_endpoints_reject_invalid_credentials_and_refresh():
+    get_user_model().objects.create_user(
+        username="login-user", password="test-password"
+    )
+    client = APIClient()
+    assert (
+        client.post(
+            "/api/token/",
+            {"username": "login-user", "password": "wrong"},
+            format="json",
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/token/refresh/", {"refresh": "invalid"}, format="json"
+        ).status_code
+        == 401
+    )
