@@ -37,7 +37,10 @@ indent-style = "space"
 
 [dependency-groups]
 dev = [
+    "django-stubs>=6.1.3",
+    "djangorestframework-stubs>=3.18.2",
     "factory-boy>=3.3.3",
+    "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
@@ -49,3 +52,16 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["tests.py", "test_*.py", "*_test.py"]
 testpaths = ["apps", "tests"]
 addopts = "-ra --strict-markers --strict-config"
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["migrations/", "tests/", "tests.py$"]
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "environ.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings"

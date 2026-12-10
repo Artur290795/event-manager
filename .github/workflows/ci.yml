@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: event_manager
+          POSTGRES_USER: event_manager
+          POSTGRES_PASSWORD: ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U event_manager -d event_manager"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production-123456789
+      DJANGO_DEBUG: "False"
+      DATABASE_URL: postgres://event_manager:ci-password@localhost:5432/event_manager
+
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v6
+
+      - name: Установить uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.9.28"
+
+      - name: Установить Python и зависимости
+        run: uv sync --locked --python 3.13
+
+      - name: Проверить Ruff
+        run: uv run ruff check .
+
+      - name: Проверить форматирование
+        run: uv run ruff format . --check
+
+      - name: Проверить типы
+        run: uv run mypy apps config
+
+      - name: Проверить Django
+        run: uv run python manage.py check
+
+      - name: Проверить миграции
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Проверить OpenAPI
+        run: uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null
+
+      - name: Запустить тесты
+        run: uv run pytest

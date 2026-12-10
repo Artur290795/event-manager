@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -37,8 +39,11 @@ class ProfileSerializer(serializers.ModelSerializer):
         )
 
     @extend_schema_field(ProfileRegistrationSerializer(many=True))
-    def get_registrations(self, user: User) -> list[dict]:
+    def get_registrations(self, user: User) -> list[dict[str, Any]]:
         registrations = user.registrations.select_related("event").order_by(
             "-registered_at", "-pk"
         )[:10]
-        return ProfileRegistrationSerializer(registrations, many=True).data
+        return cast(
+            list[dict[str, Any]],
+            ProfileRegistrationSerializer(registrations, many=True).data,
+        )
