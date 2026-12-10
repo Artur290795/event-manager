@@ -155,6 +155,27 @@ def test_paid_registration(event, balance, expected):
 
 
 @pytest.mark.django_db
+def test_pending_registration_does_not_reserve_last_place():
+    event = EventFactory(
+        status=EventStatus.PUBLISHED, price=Decimal("10.00"), max_attendees=1
+    )
+    waiting_user = UserFactory(bonus_balance=Decimal("0.00"))
+    paying_user = UserFactory(bonus_balance=Decimal("10.00"))
+
+    waiting = EventService.register_user_for_event(waiting_user, event.pk)
+    confirmed = EventService.register_user_for_event(paying_user, event.pk)
+
+    assert waiting.status == RegistrationStatus.PENDING
+    assert confirmed.status == RegistrationStatus.CONFIRMED
+    assert (
+        Registration.objects.filter(
+            event=event, status=RegistrationStatus.CONFIRMED
+        ).count()
+        == 1
+    )
+
+
+@pytest.mark.django_db
 def test_rejects_organizer_duplicate_and_full_event(event):
     event.status = EventStatus.PUBLISHED
     event.max_attendees = 1
