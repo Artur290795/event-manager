@@ -123,3 +123,26 @@ def test_token_endpoints_reject_invalid_credentials_and_refresh():
         ).status_code
         == 401
     )
+
+
+def test_openapi_schema_and_swagger_describe_api():
+    client = APIClient()
+    response = client.get("/api/schema/?format=json")
+    assert response.status_code == 200
+    schema = response.json()
+    paths = schema["paths"]
+    assert {"get", "post"} <= paths["/api/events/"].keys()
+    assert "post" in paths["/api/events/{event_id}/register/"]
+    assert "post" in paths["/api/registrations/{registration_id}/cancel/"]
+    assert "get" in paths["/api/profile/me/"]
+    assert "post" in paths["/api/token/"]
+    assert "post" in paths["/api/token/refresh/"]
+    assert "201" in paths["/api/events/"]["post"]["responses"]
+    assert {"400", "401", "404"} <= paths["/api/events/{event_id}/register/"]["post"][
+        "responses"
+    ].keys()
+    assert "requestBody" in paths["/api/events/"]["post"]
+    assert "requestBody" not in paths["/api/events/{event_id}/register/"]["post"]
+    assert schema["components"]["securitySchemes"]["jwtAuth"]["scheme"] == "bearer"
+    assert {"jwtAuth": []} in paths["/api/profile/me/"]["get"]["security"]
+    assert client.get("/api/docs/").status_code == 200

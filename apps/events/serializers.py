@@ -18,6 +18,15 @@ class RegistrationResponseSerializer(serializers.ModelSerializer):
         return "paid_with_bonus" if registration.bonus_used else "free"
 
 
+class CancellationResponseSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    status = serializers.CharField(help_text="После отмены: canceled.")
+
+
+class ErrorResponseSerializer(serializers.Serializer):
+    detail = serializers.CharField()
+
+
 class EventListSerializer(serializers.ModelSerializer):
     organizer = serializers.CharField(source="organizer.username", read_only=True)
     current_attendees = serializers.IntegerField(read_only=True)
