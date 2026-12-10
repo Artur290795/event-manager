@@ -98,6 +98,14 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_BEAT_SCHEDULE = {
+    "send-event-reminders-hourly": {
+        "task": "apps.notifications.tasks.send_event_reminders",
+        "schedule": 3600.0,
+    },
+}
+
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
