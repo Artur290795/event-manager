@@ -41,6 +41,7 @@ dev = [
     "djangorestframework-stubs>=3.18.2",
     "factory-boy>=3.3.3",
     "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
