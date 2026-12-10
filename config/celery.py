@@ -1,3 +1,5 @@
+"""Создание приложения Celery и обнаружение задач Django."""
+
 import os
 
 from celery import Celery

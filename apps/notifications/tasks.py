@@ -1,3 +1,5 @@
+"""Периодическая отправка напоминаний и защита от повторов."""
+
 import logging
 from datetime import timedelta
 
@@ -36,6 +38,7 @@ def _send_event_reminders(event_id: int) -> None:
 
 @shared_task
 def send_event_reminders() -> None:
+    """Отправить подходящие напоминания, включая пропущенные после простоя."""
     logger.info("Проверка напоминаний начата")
     now = timezone.now()
     event_ids = (

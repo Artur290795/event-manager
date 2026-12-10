@@ -1,3 +1,5 @@
+"""Сериализаторы профиля и истории регистраций пользователя."""
+
 from typing import Any, cast
 
 from drf_spectacular.utils import extend_schema_field
@@ -9,6 +11,8 @@ from .models import User
 
 
 class ProfileRegistrationSerializer(serializers.ModelSerializer):
+    """Выводит регистрацию и название связанного мероприятия."""
+
     event_title = serializers.CharField(source="event.title", read_only=True)
 
     class Meta:
@@ -25,6 +29,8 @@ class ProfileRegistrationSerializer(serializers.ModelSerializer):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    """Формирует профиль пользователя и последние десять регистраций."""
+
     registrations = serializers.SerializerMethodField()
 
     class Meta:

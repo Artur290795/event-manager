@@ -1,3 +1,5 @@
+"""Проверки напоминаний и защиты от повторной отправки."""
+
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier

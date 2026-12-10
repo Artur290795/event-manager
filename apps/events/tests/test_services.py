@@ -1,3 +1,5 @@
+"""Проверки сервиса регистрации и конкурентного доступа."""
+
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal

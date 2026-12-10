@@ -1,3 +1,5 @@
+"""Проверка данных мероприятий и сериализация ответов API."""
+
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -6,6 +8,8 @@ from .models import Event, Registration, RegistrationStatus
 
 
 class RegistrationResponseSerializer(serializers.ModelSerializer):
+    """Формирует сведения о регистрации и способе оплаты."""
+
     payment_status = serializers.SerializerMethodField()
 
     class Meta:
@@ -19,15 +23,21 @@ class RegistrationResponseSerializer(serializers.ModelSerializer):
 
 
 class CancellationResponseSerializer(serializers.Serializer):
+    """Описывает ответ об отменённой регистрации для схемы API."""
+
     id = serializers.IntegerField()
     status = serializers.CharField(help_text="После отмены: canceled.")
 
 
 class ErrorResponseSerializer(serializers.Serializer):
+    """Описывает ответ API с сообщением об ошибке."""
+
     detail = serializers.CharField()
 
 
 class EventListSerializer(serializers.ModelSerializer):
+    """Выводит мероприятие с вычисленными показателями."""
+
     organizer = serializers.CharField(source="organizer.username", read_only=True)
     current_attendees = serializers.IntegerField(read_only=True)
     average_rating = serializers.FloatField(read_only=True)
@@ -55,6 +65,8 @@ class EventListSerializer(serializers.ModelSerializer):
 
 
 class EventCreateSerializer(serializers.ModelSerializer):
+    """Проверяет входные данные нового мероприятия."""
+
     class Meta:
         model = Event
         fields = (

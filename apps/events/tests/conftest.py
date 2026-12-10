@@ -1,3 +1,5 @@
+"""Общие фикстуры тестов приложения мероприятий."""
+
 import pytest
 
 from .factories import EventFactory

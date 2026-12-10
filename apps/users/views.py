@@ -1,3 +1,5 @@
+"""HTTP-представление профиля текущего пользователя."""
+
 from drf_spectacular.utils import extend_schema
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -11,6 +13,8 @@ from .serializers import ProfileSerializer
 
 
 class ProfileView(APIView):
+    """Возвращает профиль авторизованного пользователя."""
+
     authentication_classes = (JWTAuthentication, SessionAuthentication)
     permission_classes = (IsAuthenticated,)
 

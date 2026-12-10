@@ -1,3 +1,5 @@
+"""Проверки пользователя, профиля, авторизации и схемы API."""
+
 from datetime import timedelta
 from decimal import Decimal
 

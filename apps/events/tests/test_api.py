@@ -1,3 +1,5 @@
+"""Проверки API мероприятий и регистраций."""
+
 from datetime import timedelta
 from decimal import Decimal
 

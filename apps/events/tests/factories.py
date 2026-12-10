@@ -1,3 +1,5 @@
+"""Фабрики тестовых пользователей и мероприятий."""
+
 from datetime import timedelta
 
 import factory
@@ -8,6 +10,8 @@ from apps.users.models import User
 
 
 class UserFactory(factory.django.DjangoModelFactory):
+    """Создаёт пользователя с уникальным именем для тестов."""
+
     class Meta:
         model = User
 
@@ -15,6 +19,8 @@ class UserFactory(factory.django.DjangoModelFactory):
 
 
 class EventFactory(factory.django.DjangoModelFactory):
+    """Создаёт мероприятие с допустимым расписанием и организатором."""
+
     class Meta:
         model = Event
 

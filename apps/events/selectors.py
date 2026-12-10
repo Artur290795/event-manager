@@ -1,3 +1,5 @@
+"""Выборки мероприятий с вычисляемыми показателями."""
+
 from django.db.models import (
     Avg,
     BooleanField,

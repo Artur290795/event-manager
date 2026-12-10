@@ -1,3 +1,5 @@
+"""Проверки отмены регистрации и возврата бонусов."""
+
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal

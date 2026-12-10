@@ -1,3 +1,5 @@
+"""Атомарные операции регистрации и отмены участия."""
+
 import logging
 from datetime import timedelta
 from decimal import Decimal
@@ -75,6 +77,8 @@ def _register_paid_event(event: Event, user: User) -> Registration:
 
 
 class EventService:
+    """Координирует регистрацию, отмену и связанные операции с бонусами."""
+
     @staticmethod
     @transaction.atomic
     def register_user_for_event(user: User, event_id: int) -> Registration:

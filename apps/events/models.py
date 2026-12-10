@@ -1,3 +1,5 @@
+"""Модели мероприятий, регистраций и отзывов."""
+
 from decimal import Decimal
 
 from django.conf import settings
@@ -6,6 +8,8 @@ from django.db.models import Q
 
 
 class EventStatus(models.TextChoices):
+    """Допустимые состояния мероприятия."""
+
     DRAFT = "draft", "Draft"
     PUBLISHED = "published", "Published"
     CANCELED = "canceled", "Canceled"
@@ -13,6 +17,8 @@ class EventStatus(models.TextChoices):
 
 
 class RegistrationStatus(models.TextChoices):
+    """Допустимые состояния регистрации участника."""
+
     PENDING = "pending", "Pending"
     CONFIRMED = "confirmed", "Confirmed"
     CANCELED = "canceled", "Canceled"
@@ -20,6 +26,8 @@ class RegistrationStatus(models.TextChoices):
 
 
 class Event(models.Model):
+    """Мероприятие с организатором, расписанием и условиями участия."""
+
     title = models.CharField(max_length=255)
     description = models.TextField()
     start_time = models.DateTimeField()
@@ -63,6 +71,8 @@ class Event(models.Model):
 
 
 class Registration(models.Model):
+    """Регистрация пользователя и сведения об оплате бонусами."""
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="registrations"
     )
@@ -102,6 +112,8 @@ class Registration(models.Model):
 
 
 class Review(models.Model):
+    """Отзыв пользователя с оценкой мероприятия от одного до пяти."""
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reviews"
     )

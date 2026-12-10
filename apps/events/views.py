@@ -1,3 +1,5 @@
+"""HTTP-представления мероприятий и регистраций."""
+
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
@@ -20,6 +22,8 @@ from .services import CancellationError, EventService, RegistrationError
 
 
 class EventListView(APIView):
+    """Возвращает список мероприятий и создаёт новые для авторизованных."""
+
     authentication_classes = (JWTAuthentication, SessionAuthentication)
 
     def get_permissions(self):
@@ -48,6 +52,8 @@ class EventListView(APIView):
 
 
 class EventRegistrationView(APIView):
+    """Регистрирует текущего пользователя на мероприятие."""
+
     authentication_classes = (JWTAuthentication, SessionAuthentication)
     permission_classes = (IsAuthenticated,)
 
@@ -75,6 +81,8 @@ class EventRegistrationView(APIView):
 
 
 class RegistrationCancellationView(APIView):
+    """Отменяет регистрацию текущего пользователя."""
+
     authentication_classes = (JWTAuthentication, SessionAuthentication)
     permission_classes = (IsAuthenticated,)
 

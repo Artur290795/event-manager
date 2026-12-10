@@ -1,3 +1,5 @@
+"""Проверки ограничений моделей мероприятий и отзывов."""
+
 from decimal import Decimal
 
 import pytest
