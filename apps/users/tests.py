@@ -1,8 +1,15 @@
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
+from django.utils import timezone
+from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import AccessToken
+
+from apps.events.models import Registration
+from apps.events.tests.factories import EventFactory, UserFactory
 
 
 @pytest.mark.django_db
@@ -29,3 +36,46 @@ def test_phone_number_is_unique():
 def test_bonus_balance_cannot_be_negative():
     with pytest.raises(IntegrityError), transaction.atomic():
         get_user_model().objects.create_user(username="negative", bonus_balance=-1)
+
+
+@pytest.mark.django_db
+def test_profile_requires_authentication():
+    assert APIClient().get("/api/profile/me/").status_code == 401
+
+
+@pytest.mark.django_db
+def test_profile_returns_last_ten_own_registrations(django_assert_num_queries):
+    user = UserFactory(bonus_balance=Decimal("42.50"))
+    other = UserFactory()
+    now = timezone.now()
+    registrations = []
+    for index in range(12):
+        event = EventFactory(title=f"Event {index}")
+        registration = Registration.objects.create(user=user, event=event)
+        Registration.objects.filter(pk=registration.pk).update(
+            registered_at=now + timedelta(seconds=index)
+        )
+        registrations.append(registration)
+    Registration.objects.create(user=other, event=EventFactory(title="Other"))
+    client = APIClient()
+    client.force_authenticate(user)
+    with django_assert_num_queries(1):
+        response = client.get("/api/profile/me/")
+        data = response.json()
+    assert response.status_code == 200
+    assert data["bonus_balance"] == "42.50"
+    assert [item["id"] for item in data["registrations"]] == [
+        r.pk for r in reversed(registrations[-10:])
+    ]
+    assert data["registrations"][0]["event_title"] == "Event 11"
+
+
+@pytest.mark.django_db
+def test_profile_accepts_jwt_and_empty_history():
+    user = UserFactory()
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(user)}")
+    response = client.get("/api/profile/me/")
+    assert response.status_code == 200
+    assert response.data["id"] == user.pk
+    assert response.data["registrations"] == []

@@ -1,0 +1,42 @@
+from rest_framework import serializers
+
+from apps.events.models import Registration
+
+from .models import User
+
+
+class ProfileRegistrationSerializer(serializers.ModelSerializer):
+    event_title = serializers.CharField(source="event.title", read_only=True)
+
+    class Meta:
+        model = Registration
+        fields = (
+            "id",
+            "event",
+            "event_title",
+            "registered_at",
+            "status",
+            "bonus_used",
+            "bonus_amount",
+        )
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    registrations = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "email",
+            "phone_number",
+            "bonus_balance",
+            "registrations",
+        )
+
+    def get_registrations(self, user: User) -> list[dict]:
+        registrations = user.registrations.select_related("event").order_by(
+            "-registered_at", "-pk"
+        )[:10]
+        return ProfileRegistrationSerializer(registrations, many=True).data
