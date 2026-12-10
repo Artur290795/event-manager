@@ -13,6 +13,8 @@ RUN uv sync --locked --no-dev --no-install-project
 
 FROM python:3.13-slim AS runtime
 
+RUN groupadd --system app && useradd --system --gid app --no-create-home app
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
@@ -22,4 +24,5 @@ WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY . .
 
+USER app
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
