@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# IDE
+.idea/
+.vscode/
+
+# Environment variables
+.env.*
+!.env.example
+
+# Django
+/staticfiles/
+/media/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Локальные инструкции и план
+/AGENTS.md
+/TODO.md
