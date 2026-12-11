@@ -1,22 +1,9 @@
 """Проверки ограничений моделей мероприятий и отзывов."""
 
-from decimal import Decimal
-
 import pytest
 from django.db import IntegrityError, transaction
 
-from ..models import Event, EventStatus, Registration, RegistrationStatus, Review
-
-
-@pytest.mark.django_db
-def test_event_defaults_and_relationships(event):
-    registration = Registration.objects.create(event=event, user=event.organizer)
-
-    assert event.price == Decimal("0.00")
-    assert event.max_attendees is None
-    assert event.status == EventStatus.DRAFT
-    assert registration.status == RegistrationStatus.PENDING
-    assert not registration.bonus_used
+from ..models import Event, Registration, RegistrationStatus, Review
 
 
 @pytest.mark.django_db

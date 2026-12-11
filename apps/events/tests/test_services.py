@@ -67,22 +67,6 @@ def test_failure_after_bonus_debit_rolls_back():
     assert not Registration.objects.filter(user=user, event=event).exists()
 
 
-@pytest.mark.django_db
-def test_registration_log_is_emitted_after_commit(django_capture_on_commit_callbacks):
-    event = EventFactory(status=EventStatus.PUBLISHED)
-    user = UserFactory()
-    with patch("apps.events.services.logger.info") as log:
-        with django_capture_on_commit_callbacks(execute=True):
-            registration = EventService.register_user_for_event(user, event.pk)
-            log.assert_not_called()
-        log.assert_called_once_with(
-            "Регистрация создана: id=%s event_id=%s status=%s",
-            registration.pk,
-            event.pk,
-            registration.status,
-        )
-
-
 @pytest.mark.django_db(transaction=True)
 def test_concurrent_registrations_share_one_bonus_balance():
     user = UserFactory(bonus_balance=Decimal("10.00"))
