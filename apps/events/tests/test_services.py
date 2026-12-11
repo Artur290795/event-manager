@@ -160,7 +160,7 @@ def test_pending_registration_does_not_reserve_last_place():
 
 
 @pytest.mark.django_db
-def test_rejects_organizer_duplicate_and_full_event(event):
+def test_rejects_organizer_and_full_event(event):
     event.status = EventStatus.PUBLISHED
     event.max_attendees = 1
     event.save()
@@ -170,9 +170,21 @@ def test_rejects_organizer_duplicate_and_full_event(event):
         EventService.register_user_for_event(event.organizer, event.pk)
     EventService.register_user_for_event(user, event.pk)
     with pytest.raises(RegistrationError):
-        EventService.register_user_for_event(user, event.pk)
-    with pytest.raises(RegistrationError):
         EventService.register_user_for_event(other, event.pk)
+
+
+@pytest.mark.django_db
+def test_rejects_duplicate_registration_when_places_remain(event):
+    event.status = EventStatus.PUBLISHED
+    event.max_attendees = 2
+    event.save()
+    user = UserFactory()
+    EventService.register_user_for_event(user, event.pk)
+
+    with pytest.raises(RegistrationError, match="Пользователь уже зарегистрирован"):
+        EventService.register_user_for_event(user, event.pk)
+
+    assert Registration.objects.filter(event=event, user=user).count() == 1
 
 
 @pytest.mark.django_db(transaction=True)
